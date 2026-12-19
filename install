@@ -3,10 +3,10 @@
 # Install the launcher for the current user.
 #
 #   ./install            link bin/contract-killer into ~/.local/bin and write a menu entry for each game
-#   ./install --remove   remove that link and those menu entries
+#   ./install --remove   remove that link, those menu entries and their icons
 #
-# The menu entries name the icons contract-killer-1, contract-killer-zombies and
-# contract-killer-zombies2. No icon is installed.
+# Each menu entry gets the game's own icon, taken from its program, when the games are in
+# place (CONTRACT_KILLER_ROOT, default ~/games/contract-killer) and 7z and ImageMagick exist.
 
 set -eu
 
@@ -14,10 +14,26 @@ SRC="$(cd "$(dirname "$0")" && pwd)"
 BIN="$HOME/.local/bin"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 ENTRIES="contract-killer-1 contract-killer-zombies contract-killer-zombies2"
+ROOT="${CONTRACT_KILLER_ROOT:-$HOME/games/contract-killer}"
+ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
+IM=$(command -v magick || command -v convert || true)
 
 entry() { # entry FILE NAME COMMAND ICON
     printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Game;\n' \
         "$2" "$3" "$4" >"$APPS/$1.desktop"
+}
+
+icon() { # icon NAME EXE: the largest image of the icon in the game's program
+    [ -f "$ROOT/$2" ] && [ -n "$IM" ] && command -v 7z >/dev/null || return 0
+    t=$(mktemp -d)
+    7z e -y -o"$t" "$ROOT/$2" '.rsrc/ICON/*' >/dev/null 2>&1 || true
+    # shellcheck disable=SC2012 # 7z names the images 1, 2, 8.ico and so on
+    best=$(ls -S "$t" | head -n 1)
+    mkdir -p "$ICONS/256x256/apps"
+    if [ -n "$best" ] && "$IM" "$t/$best" -resize 256x256 "$ICONS/256x256/apps/$1.png" 2>/dev/null; then
+        echo "icon: $1"
+    fi
+    rm -rf "$t"
 }
 
 case "${1:-}" in
@@ -27,7 +43,7 @@ case "${1:-}" in
             l="$BIN/${f##*/}"
             if [ "$(readlink "$l" 2>/dev/null)" = "$f" ]; then rm -f "$l"; fi
         done
-        for e in $ENTRIES; do rm -f "$APPS/$e.desktop"; done
+        for e in $ENTRIES; do rm -f "$APPS/$e.desktop" "$ICONS/256x256/apps/$e.png"; done
         exit 0
         ;;
     --help | -h)
@@ -55,6 +71,17 @@ entry contract-killer-1 'Contract Killer' 'contract-killer 1' contract-killer-1
 entry contract-killer-zombies 'Contract Killer: Zombies' 'contract-killer zombies' contract-killer-zombies
 entry contract-killer-zombies2 'Contract Killer: Zombies 2' 'contract-killer zombies2' contract-killer-zombies2
 echo "menu entries: $APPS"
+icon contract-killer-1 ck1/BountyHunter.exe
+icon contract-killer-zombies zombies/zombsniper.exe
+icon contract-killer-zombies2 zombies2/ckz2.exe
+# GTK trusts an icon cache older than the icons and misses them: rebuild it, or mark the theme changed
+if [ -d "$ICONS" ]; then
+    if [ -f "$ICONS/icon-theme.cache" ] && command -v gtk-update-icon-cache >/dev/null; then
+        gtk-update-icon-cache -q -t "$ICONS" || touch "$ICONS"
+    else
+        touch "$ICONS"
+    fi
+fi
 
 case ":$PATH:" in
     *":$BIN:"*) ;;

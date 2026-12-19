@@ -30,7 +30,7 @@ cd contract-killer-tools
 ./install
 ```
 
-`./install` links `contract-killer` into `~/.local/bin` and writes a menu entry for each game. It installs no icons. Keep the clone: the link points into it. Then put the games in place as the guide says.
+`./install` links `contract-killer` into `~/.local/bin` and writes a menu entry for each game. Keep the clone: the link points into it. Then put the games in place as the guide says, and run `./install` again: it gives each menu entry the game's own icon. That needs `7z` and ImageMagick.
 
 ## Usage
 

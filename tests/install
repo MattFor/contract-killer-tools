@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# install takes the largest icon image from a game's program, shows it past an old icon cache, and --remove takes it away.
+set -euo pipefail
+
+src=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+fail() {
+    echo "FAIL: $*" >&2
+    exit 1
+}
+
+# 7z writes a small and a large image; magick copies its input
+mkdir "$tmp/stub"
+cat >"$tmp/stub/7z" <<'STUB'
+#!/bin/sh
+for a; do case $a in -o*) d=${a#-o} ;; esac; done
+echo s >"$d/1"
+echo large >"$d/2"
+STUB
+cat >"$tmp/stub/magick" <<'STUB'
+#!/bin/sh
+cp "$1" "$4"
+STUB
+chmod +x "$tmp/stub/7z" "$tmp/stub/magick"
+export PATH=$tmp/stub:$PATH HOME=$tmp/home CONTRACT_KILLER_ROOT=$tmp/root
+unset XDG_DATA_HOME
+mkdir -p "$tmp/root/ck1" "$HOME/.local/share/icons/hicolor"
+touch "$tmp/root/ck1/BountyHunter.exe"
+touch -d '1 hour ago' "$HOME/.local/share/icons/hicolor/icon-theme.cache" "$HOME/.local/share/icons/hicolor"
+
+"$src/install" >/dev/null
+icons=$HOME/.local/share/icons/hicolor
+[[ $(cat "$icons/256x256/apps/contract-killer-1.png") == large ]] || fail 'the icon is not the largest image'
+[[ ! -e $icons/256x256/apps/contract-killer-zombies.png ]] || fail 'made an icon for a game that is not installed'
+grep -qx 'Icon=contract-killer-1' "$HOME/.local/share/applications/contract-killer-1.desktop" || fail 'the entry names another icon'
+[[ $icons -nt $icons/icon-theme.cache || $icons/icon-theme.cache -nt $icons/256x256/apps/contract-killer-1.png ]] \
+    || fail 'the old icon cache still hides the icon'
+
+"$src/install" --remove
+[[ ! -e $icons/256x256/apps/contract-killer-1.png && ! -e $HOME/.local/share/applications/contract-killer-1.desktop ]] \
+    || fail '--remove left the icon or the entry'
+echo ok

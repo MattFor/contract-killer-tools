@@ -40,6 +40,7 @@ jobs:
           ./install --help >/dev/null
           bin/contract-killer -h >/dev/null
           tests/contract-killer
+          tests/install
           tmp=$(mktemp -d)
           HOME="$tmp" ./install >/dev/null
           test -x "$tmp/.local/bin/contract-killer"
