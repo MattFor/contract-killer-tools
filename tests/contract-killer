@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# The launcher lists only the games that a fake root holds, and starts nothing it does not find.
+set -euo pipefail
+
+ck=$(cd "$(dirname "$0")/.." && pwd)/bin/contract-killer
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+fail() {
+    echo "FAIL: $*" >&2
+    exit 1
+}
+
+export CONTRACT_KILLER_ROOT=$tmp/root
+[[ -z $("$ck") ]] || fail 'listed a game in a root that does not exist'
+mkdir -p "$tmp/root/ck1" "$tmp/root/zombies2"
+touch "$tmp/root/ck1/BountyHunter.exe" "$tmp/root/zombies2/ckz2.exe"
+
+[[ $("$ck" | cut -d' ' -f1 | xargs) == '1 zombies2' ]] || fail 'the list is not the two installed games'
+if "$ck" nothing 2>/dev/null; then fail 'took a name that is not a game'; fi
+if "$ck" zombies 2>/dev/null; then fail 'started a game that is not installed'; fi
+[[ ! -e $tmp/root/prefix && ! -e $tmp/root/home ]] || fail 'a refused start wrote into the root'
+echo ok

@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# contract-killer: Contract Killer and Contract Killer: Zombies 1 and 2 (community PC ports) under Wine, offline.
+set -euo pipefail
+
+# the jail and the G: drive need the real path; -m: a root that does not exist yet is no error
+ROOT=$(readlink -m "${CONTRACT_KILLER_ROOT:-$HOME/games/contract-killer}")
+GAMES=(1 zombies zombies2)
+declare -A NAME=(
+    [1]='Contract Killer'
+    [zombies]='Contract Killer: Zombies'
+    [zombies2]='Contract Killer: Zombies 2'
+)
+declare -A EXE=([1]=ck1/BountyHunter.exe [zombies]=zombies/zombsniper.exe [zombies2]=zombies2/ckz2.exe)
+
+usage() {
+    cat <<'EOF'
+contract-killer             list the installed games
+contract-killer [-w] GAME   start one: 1, zombies, zombies2 (-w: in a window, without gamescope)
+contract-killer -h
+
+Each game is a folder in ~/games/contract-killer (or CONTRACT_KILLER_ROOT): ck1, zombies, zombies2.
+All share the Wine prefix there and run in firejail with no network and without your home folder.
+Saves: 1 and zombies in saves/, zombies2 in Save/, next to each exe.
+zombies2 asks for window or fullscreen in its own start dialog.
+EOF
+}
+
+list() {
+    local g
+    for g in "${GAMES[@]}"; do
+        if [[ -f $ROOT/${EXE[$g]} ]]; then printf '%-9s %s\n' "$g" "${NAME[$g]}"; fi
+    done
+}
+
+# Untrusted builds: no network, a private /tmp (no tmux or D-Bus sockets) and none of the real home folder.
+JAIL=(firejail --quiet --noprofile --net=none --private-tmp)
+if [[ $ROOT/ == "$(readlink -m "$HOME")"/* ]]; then
+    # --private would hide a root that is inside the home folder: show an empty home with only the root
+    JAIL+=(--whitelist="$ROOT")
+else
+    JAIL+=(--private="$ROOT/home")
+fi
+
+# No Z: drive and no links into the real home.
+init_prefix() {
+    "${JAIL[@]}" sh -c 'wineboot -i >/dev/null 2>&1; wineserver -w'
+    rm -f "$WINEPREFIX/dosdevices/z:" "$WINEPREFIX/dosdevices/g::"
+    find "$WINEPREFIX/drive_c/users" -type l | while IFS= read -r l; do rm "$l" && mkdir "$l"; done
+    ln -sfn "$ROOT" "$WINEPREFIX/dosdevices/g:"
+    # a prefix update after a Wine upgrade would put the links back
+    echo disable >"$WINEPREFIX/.update-timestamp"
+}
+
+window=0
+if [[ ${1:-} == -w ]]; then
+    window=1
+    shift
+fi
+g=${1:-}
+case $g in
+    '')
+        list
+        exit 0
+        ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+esac
+if [[ -z ${NAME[$g]:-} ]]; then
+    printf 'contract-killer: no game "%s"\n' "$g" >&2
+    list >&2
+    exit 1
+fi
+exe=$ROOT/${EXE[$g]}
+if [[ ! -f $exe ]]; then
+    printf 'contract-killer: %s is not installed in %s\n' "${NAME[$g]}" "${exe%/*}" >&2
+    exit 1
+fi
+
+export WINEPREFIX=$ROOT/prefix WINEDEBUG=-all
+# skip Wine's Mono and Gecko installers and its menu entries
+export WINEDLLOVERRIDES='winemenubuilder.exe=d;mscoree=d;mshtml=d'
+[[ $(locale charmap 2>/dev/null) == UTF-8 ]] || export LC_ALL=C.UTF-8
+[[ ${JAIL[-1]} != --private=* ]] || mkdir -p "$ROOT/home"
+# each jail has its own /tmp and so its own wineserver: one game at a time keeps the prefix whole
+exec 9>"$ROOT/prefix.lock"
+if ! flock -n 9; then
+    echo 'contract-killer: a game is already running' >&2
+    exit 1
+fi
+[[ -e $WINEPREFIX/system.reg ]] || init_prefix
+cd "${exe%/*}"
+exe=${exe##*/}
+
+if ((window)); then
+    exec "${JAIL[@]}" wine "$exe"
+fi
+# primary output, else the first connected one with a mode
+read -r W H < <(xrandr --current | awk '/ connected primary [0-9]/ { p = $4 } / connected [0-9]/ && !f { f = $3 } END { split(p ? p : f, a, "[x+]"); print a[1], a[2] }')
+# gamescope's WSI layer crashes it on NVIDIA (syncobj import fails)
+export ENABLE_GAMESCOPE_WSI=0
+# Wine treats several monitors as one screen, so fullscreen spans them all: gamescope gives the game one.
+exec gamescope -W "${W:-1920}" -H "${H:-1080}" -f -- "${JAIL[@]}" wine "$exe"
