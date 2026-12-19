@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 21:48 CET 19-12-2026
 
 ### Added
 
@@ -14,3 +14,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fullscreen Contract Killer uses the port's original 3D engine, so its missions show their textures.
 - The games share one Wine prefix that has no `Z:` drive. A lock lets one game run at a time.
 - POSIX `install` script.
+
+[1.0.0]: https://github.com/MattFor/contract-killer-tools/releases/tag/v1.0.0
