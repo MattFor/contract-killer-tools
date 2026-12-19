@@ -11,5 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `contract-killer` runs the community PC ports of Contract Killer and Contract Killer: Zombies 1 and 2 under Wine, fullscreen on one monitor or in a window.
 - Each game runs in firejail: no network, none of the home folder, a `/tmp` of its own.
+- Fullscreen Contract Killer uses the port's original 3D engine, so its missions show their textures.
 - The games share one Wine prefix that has no `Z:` drive. A lock lets one game run at a time.
 - POSIX `install` script.

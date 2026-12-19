@@ -22,6 +22,7 @@ Set `CONTRACT_KILLER_ROOT` to use a different game folder.
 - The prefix has no `Z:` drive and no links into the home folder. Drive `G:` is the game folder.
 - `contract-killer GAME` starts the game fullscreen through gamescope, at the size of the primary monitor. Without gamescope, Wine treats several monitors as one screen and the game covers them all.
 - `contract-killer -w GAME` starts the game in a window, without gamescope.
+- In gamescope, Wine gets software OpenGL. Contract Killer's default 3D engine, `m3g`, draws its missions without textures there. So the fullscreen start sets `Engine=swerve` in `ck1/BountyHunter.cfg`, the port's emulated original engine, which draws them right.
 - Zombies 2 asks for a window or fullscreen in its own start dialog.
 - One game runs at a time. Each jail has its own Wine server, and two of them on one prefix would damage it.
 
@@ -50,3 +51,20 @@ Each save is in the folder of its game, so it stays when the jail ends.
 | `1`        | `ck1/saves`     |
 | `zombies`  | `zombies/saves` |
 | `zombies2` | `zombies2/Save` |
+
+## Purchases and cheat codes
+
+The ports leave the store's real-money packs empty, so a pack does nothing. Each port has cheat codes for cash and gold instead. Type the letters once the game has loaded: there is no input box. In Contract Killer, `C` and `H` are also mission keys, so type the codes on the map.
+
+| Game       | Code     | Effect                              |
+|------------|----------|-------------------------------------|
+| `1`        | `chm`    | cash +9,999,999, gold set to 99,999 |
+| `1`        | `chxp`   | level +1                            |
+| `1`        | `chxxp`  | level +10                           |
+| `1`        | `chxxxp` | top level, 70                       |
+| `zombies`  | `chm`    | cash and gold +9,999,999            |
+| `zombies`  | `chxp`   | level +1                            |
+| `zombies`  | `chxxp`  | level +10                           |
+| `zombies2` | `chxp`   | level +1                            |
+
+Zombies 2 starts with 999,999 cash and 999,999 gold. The codes come from the README of each port, and each one works. A code typed before the first mission has loaded does nothing.

@@ -13,6 +13,7 @@ Launcher that runs the community PC ports of Contract Killer and Contract Killer
 - The ports are unsigned programs, so each game runs in firejail: no network, none of your home folder, a `/tmp` of its own.
 - The three games share one Wine prefix that has no `Z:` drive and no links into your home folder.
 - A lock lets one game run at a time, which keeps the prefix whole.
+- The guide lists the cheat codes of each port for cash and gold, since the ports leave the store's packs empty.
 - The repository holds no game files. The guide links to the three projects to download from.
 
 ## Requirements

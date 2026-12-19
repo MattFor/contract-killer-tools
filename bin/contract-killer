@@ -96,6 +96,8 @@ exe=${exe##*/}
 if ((window)); then
     exec "${JAIL[@]}" wine "$exe"
 fi
+# in gamescope's Xwayland, Wine gets software OpenGL, and there game 1's m3g engine draws missions without textures
+[[ $g != 1 ]] || sed -i 's/^Engine=m3g\b/Engine=swerve/' BountyHunter.cfg
 # primary output, else the first connected one with a mode
 read -r W H < <(xrandr --current | awk '/ connected primary [0-9]/ { p = $4 } / connected [0-9]/ && !f { f = $3 } END { split(p ? p : f, a, "[x+]"); print a[1], a[2] }')
 # gamescope's WSI layer crashes it on NVIDIA (syncobj import fails)
