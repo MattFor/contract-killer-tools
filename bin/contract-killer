@@ -15,11 +15,12 @@ declare -A EXE=([1]=ck1/BountyHunter.exe [zombies]=zombies/zombsniper.exe [zombi
 usage() {
     cat <<'EOF'
 contract-killer             list the installed games
-contract-killer [-w] GAME   start one: 1, zombies, zombies2 (-w: in a window, without gamescope)
+contract-killer [-w] GAME   start one: 1, zombies, zombies2 (-w: in a window, without gamescope; a weaker jail)
 contract-killer -h
 
 Each game is a folder in ~/games/contract-killer (or CONTRACT_KILLER_ROOT): ck1, zombies, zombies2.
 All share the Wine prefix there and run in firejail with no network and without your home folder.
+CONTRACT_KILLER_NO_JAIL=1 starts a game without firejail: it can then use the network and read all your files.
 Saves: 1 and zombies in saves/, zombies2 in Save/, next to each exe.
 zombies2 asks for window or fullscreen in its own start dialog.
 EOF
@@ -32,8 +33,11 @@ list() {
     done
 }
 
-# Untrusted builds: no network, a private /tmp (no tmux or D-Bus sockets) and none of the real home folder.
-JAIL=(firejail --quiet --noprofile --net=none --private-tmp)
+# Untrusted builds: no network, a private /tmp (no tmux or D-Bus sockets), none of the real home folder,
+# and of the session's sockets (ssh-agent, keyring) only sound.
+JAIL=(firejail --quiet --noprofile --net=none --private-tmp --caps.drop=all --nonewprivs --seccomp
+    --dbus-user=none --dbus-system=none --rmenv=SSH_AUTH_SOCK
+    --whitelist="\${RUNUSER}/pulse" --whitelist="\${RUNUSER}/pipewire-0")
 if [[ $ROOT/ == "$(readlink -m "$HOME")"/* ]]; then
     # --private would hide a root that is inside the home folder: show an empty home with only the root
     JAIL+=(--whitelist="$ROOT")
@@ -89,6 +93,7 @@ if ! flock -n 9; then
     echo 'contract-killer: a game is already running' >&2
     exit 1
 fi
+[[ -z ${CONTRACT_KILLER_NO_JAIL:-} ]] || JAIL=()
 [[ -e $WINEPREFIX/system.reg ]] || init_prefix
 cd "${exe%/*}"
 exe=${exe##*/}
@@ -100,6 +105,11 @@ fi
 [[ $g != 1 ]] || sed -i 's/^Engine=m3g\b/Engine=swerve/' BountyHunter.cfg
 # primary output, else the first connected one with a mode
 read -r W H < <(xrandr --current | awk '/ connected primary [0-9]/ { p = $4 } / connected [0-9]/ && !f { f = $3 } END { split(p ? p : f, a, "[x+]"); print a[1], a[2] }')
+# A client of the desktop's X server can type into a terminal, which is a way out. Hide each X server that runs now:
+# gamescope starts its own later, and it can take the number and the socket file of a dead one.
+if ((${#JAIL[@]})); then
+    while read -r x; do JAIL+=(--blacklist="$x"); done < <(awk '$NF ~ "^/tmp/.X11-unix/X" && !seen[$NF]++ { print $NF }' /proc/net/unix)
+fi
 # gamescope's WSI layer crashes it on NVIDIA (syncobj import fails)
 export ENABLE_GAMESCOPE_WSI=0
 # Wine treats several monitors as one screen, so fullscreen spans them all: gamescope gives the game one.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The launcher lists only the games that a fake root holds, and starts nothing it does not find.
+# The launcher lists only the games that a fake root holds, starts nothing it does not find, and closes the ways out of the jail.
 set -euo pipefail
 
 ck=$(cd "$(dirname "$0")/.." && pwd)/bin/contract-killer
@@ -19,4 +19,26 @@ touch "$tmp/root/ck1/BountyHunter.exe" "$tmp/root/zombies2/ckz2.exe"
 if "$ck" nothing 2>/dev/null; then fail 'took a name that is not a game'; fi
 if "$ck" zombies 2>/dev/null; then fail 'started a game that is not installed'; fi
 [[ ! -e $tmp/root/prefix && ! -e $tmp/root/home ]] || fail 'a refused start wrote into the root'
+
+# Fake programs print the command line that a start would run.
+mkdir -p "$tmp/bin" "$tmp/root/prefix"
+touch "$tmp/root/prefix/system.reg" "$tmp/root/ck1/BountyHunter.cfg"
+printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' >"$tmp/bin/firejail"
+cp "$tmp/bin/firejail" "$tmp/bin/gamescope"
+printf '#!/bin/sh\necho "X connected primary 1920x1080+0+0"\n' >"$tmp/bin/xrandr"
+chmod +x "$tmp/bin/"*
+full=$(PATH=$tmp/bin:$PATH "$ck" 1)
+window=$(PATH=$tmp/bin:$PATH "$ck" -w 1)
+for args in "$full" "$window"; do
+    for opt in --net=none --private-tmp --nonewprivs --seccomp --caps.drop=all --dbus-user=none --rmenv=SSH_AUTH_SOCK "--whitelist=\${RUNUSER}/pulse"; do
+        grep -qxF -- "$opt" <<<"$args" || fail "the jail has no $opt"
+    done
+done
+while read -r x; do
+    grep -qxF -- "--blacklist=$x" <<<"$full" || fail "fullscreen leaves $x open"
+done < <(grep -oP ' \K/tmp/\.X11-unix/X\d+$' /proc/net/unix | sort -u)
+cp "$tmp/bin/firejail" "$tmp/bin/wine"
+export CONTRACT_KILLER_NO_JAIL=1
+[[ $(PATH=$tmp/bin:$PATH "$ck" -w 1) == BountyHunter.exe ]] || fail 'CONTRACT_KILLER_NO_JAIL does not start the game alone in a window'
+[[ $(PATH=$tmp/bin:$PATH "$ck" 1 | xargs) == *' -f -- wine BountyHunter.exe' ]] || fail 'CONTRACT_KILLER_NO_JAIL leaves options of the jail'
 echo ok

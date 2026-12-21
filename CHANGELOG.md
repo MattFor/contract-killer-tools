@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `CONTRACT_KILLER_NO_JAIL=1` starts a game without the jail.
+
+### Changed
+
+- The jail also hides your ssh-agent, your keyring and the desktop's message buses. In fullscreen it hides the desktop's X server too, so a game cannot read the screen or type into other windows. With `-w` the game still can.
+
 ## [1.1.0] - 23:06 CET 19-12-2026
 
 ### Added

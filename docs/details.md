@@ -30,16 +30,20 @@ Set `CONTRACT_KILLER_ROOT` to use a different game folder.
 
 The ports are unsigned programs from release pages. The launcher runs each one in firejail.
 
+`CONTRACT_KILLER_NO_JAIL=1 contract-killer GAME` starts a game without the jail, for a game that does not run in it. The game can then use the network and read all your files.
+
 What the jail hides:
 
 - The network. Only the loopback interface is left.
 - Your home folder. For a game folder inside your home folder, the game sees an empty home that shows only the game folder. For a game folder in a different place, its home is the folder `home` in the game folder.
 - The `/tmp` of the other programs, with their sockets.
+- `/run/user`, with your ssh-agent and keyring. Only the PipeWire and PulseAudio sockets stay, for sound.
+- The desktop's X server, in fullscreen. The game sees only the X server that gamescope starts for it.
 
 What the jail does not hide:
 
-- The X server. Under X11 a program that has a window can read the screen and the keys.
-- `/run/user`, with the sockets of your session.
+- The desktop's X server, with `-w`. Under X11 a program that has a window can read the screen and the keys, and type into a terminal, which runs outside the jail. Use `-w` only for a build that you trust.
+- The sound sockets. A game can also record the microphone.
 - The files outside your home folder that your user can read.
 
 ## Saves
