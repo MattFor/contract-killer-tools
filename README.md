@@ -5,7 +5,7 @@
 
 Launcher that runs the community PC ports of Contract Killer and Contract Killer: Zombies on Linux under Wine, offline in a jail.
 
-![Two game windows: a street fight in Contract Killer: Zombies 2, and the offline notice of Contract Killer](docs/images/contract-killer-tools.png)
+![Four game windows: Contract Killer without textures in a plain fullscreen start, the same street with textures from this launcher, a zombie in Contract Killer: Zombies, and a street fight in Contract Killer: Zombies 2](docs/images/showcase.png)
 
 ## Features
 
