@@ -23,6 +23,7 @@ Set `CONTRACT_KILLER_ROOT` to use a different game folder.
 - `contract-killer GAME` starts the game fullscreen through gamescope, at the size of the primary monitor. Without gamescope, Wine treats several monitors as one screen and the game covers them all.
 - `contract-killer -w GAME` starts the game in a window, without gamescope.
 - In gamescope, Wine gets software OpenGL. Contract Killer's default 3D engine, `m3g`, draws its missions without textures there. So the fullscreen start sets `Engine=swerve` in `ck1/BountyHunter.cfg`, the port's emulated original engine, which draws them right.
+- Contract Killer: Zombies can lose textures in the same way. Set `Engine=swerve` in the `.cfg` file in `zombies/` yourself: it draws the textures, but turns a loading picture upside down.
 - Zombies 2 asks for a window or fullscreen in its own start dialog.
 - One game runs at a time. Each jail has its own Wine server, and two of them on one prefix would damage it.
 
